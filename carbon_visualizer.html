@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Footprint Visualizer - SAP BTP Output</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #1a202c;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slideDown 0.8s ease;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1.25rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 300;
+        }
+
+        .input-section {
+            background: white;
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            margin-bottom: 3rem;
+            animation: fadeIn 0.8s ease 0.2s backwards;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #4a5568;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s;
+            background: #f7fafc;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1.25rem 3rem;
+            border-radius: 12px;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .results-section {
+            display: none;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #1a202c;
+            margin-bottom: 0.25rem;
+            line-height: 1;
+        }
+
+        .metric-unit {
+            font-size: 1rem;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: #1a202c;
+        }
+
+        .recommendation-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 6px solid #f59e0b;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .recommendation-box h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #78350f;
+        }
+
+        .recommendation-box p {
+            font-size: 1.125rem;
+            color: #92400e;
+            line-height: 1.6;
+        }
+
+        .savings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .savings-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border: 2px solid #e2e8f0;
+        }
+
+        .savings-card.positive {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        }
+
+        .savings-card.negative {
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        }
+
+        .icon {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 1rem;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .comparison-table th {
+            background: #f7fafc;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #4a5568;
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge.green {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.red {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge.yellow {
+            background: #fef3c7;
+            color: #78350f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 Carbon Footprint Visualizer</h1>
+            <p>Paste your SAP BTP integration output and visualize the environmental impact</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <div class="form-group">
+                    <label>Paste SAP BTP JSON Output</label>
+                    <textarea id="jsonInput" placeholder='Paste your JSON response from the SAP BTP integration flow here...'></textarea>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="processData()">📊 Visualize Results</button>
+        </div>
+
+        <div id="resultsSection" class="results-section">
+            <div class="metrics-grid" id="metricsGrid"></div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">Transport Mode Comparison</h3>
+                <canvas id="comparisonChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3 class="chart-title">Emission Breakdown</h3>
+                <canvas id="pieChart"></canvas>
+            </div>
+
+            <div id="recommendationBox"></div>
+
+            <div class="chart-container">
+                <h3 class="chart-title">Potential Savings Analysis</h3>
+                <div id="savingsGrid" class="savings-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let comparisonChart, pieChart;
+
+        function processData() {
+            const input = document.getElementById('jsonInput').value;
+            
+            try {
+                const data = JSON.parse(input);
+                displayResults(data);
+                document.getElementById('resultsSection').classList.add('active');
+                
+                // Scroll to results
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                alert('Invalid JSON. Please check your input and try again.');
+                console.error('Parse error:', error);
+            }
+        }
+
+        function displayResults(data) {
+            // Display metrics
+            displayMetrics(data);
+            
+            // Create charts
+            createComparisonChart(data);
+            createPieChart(data);
+            
+            // Display recommendation
+            displayRecommendation(data);
+            
+            // Display savings
+            displaySavings(data);
+        }
+
+        function displayMetrics(data) {
+            const metricsGrid = document.getElementById('metricsGrid');
+            
+            const metrics = [
+                {
+                    label: 'Total Emissions',
+                    value: data.calculations.totalEmissionsKg.toFixed(1),
+                    unit: 'kg CO₂',
+                    icon: '🏭'
+                },
+                {
+                    label: 'Trees to Offset',
+                    value: data.offset.treesNeededPerYear,
+                    unit: 'trees/year',
+                    icon: '🌳'
+                },
+                {
+                    label: 'Emission Factor',
+                    value: data.calculations.emissionFactor,
+                    unit: 'g CO₂/km/person',
+                    icon: '📊'
+                },
+                {
+                    label: 'Total Distance',
+                    value: data.input.distance,
+                    unit: data.input.distanceUnit,
+                    icon: '📏'
+                },
+                {
+                    label: 'Passengers',
+                    value: data.input.passengers,
+                    unit: 'people',
+                    icon: '👥'
+                },
+                {
+                    label: 'Transport Mode',
+                    value: data.input.transportMode.toUpperCase(),
+                    unit: '',
+                    icon: getTransportIcon(data.input.transportMode)
+                }
+            ];
+
+            metricsGrid.innerHTML = metrics.map(metric => `
+                <div class="metric-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">${metric.icon}</div>
+                    <div class="metric-label">${metric.label}</div>
+                    <div class="metric-value">${metric.value}</div>
+                    <div class="metric-unit">${metric.unit}</div>
+                </div>
+            `).join('');
+        }
+
+        function getTransportIcon(mode) {
+            const icons = {
+                'flight': '✈️',
+                'train': '🚂',
+                'car': '🚗'
+            };
+            return icons[mode.toLowerCase()] || '🚌';
+        }
+
+        function createComparisonChart(data) {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            
+            if (comparisonChart) {
+                comparisonChart.destroy();
+            }
+
+            const comparisonData = [
+                { name: 'Flight', value: data.comparison.flight, color: '#ef4444' },
+                { name: 'Train', value: data.comparison.train, color: '#10b981' },
+                { name: 'Car', value: data.comparison.car, color: '#f59e0b' }
+            ];
+
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: comparisonData.map(d => d.name),
+                    datasets: [{
+                        label: 'Emissions (kg CO₂)',
+                        data: comparisonData.map(d => d.value),
+                        backgroundColor: comparisonData.map(d => d.color),
+                        borderRadius: 8,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                font: { size: 12, weight: '600' }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: { size: 12, weight: '600' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPieChart(data) {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            
+            if (pieChart) {
+                pieChart.destroy();
+            }
+
+            const pieData = [
+                { name: 'Flight', value: data.comparison.flight, color: '#ef4444' },
+                { name: 'Train', value: data.comparison.train, color: '#10b981' },
+                { name: 'Car', value: data.comparison.car, color: '#f59e0b' }
+            ];
+
+            pieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: pieData.map(d => d.name),
+                    datasets: [{
+                        data: pieData.map(d => d.value),
+                        backgroundColor: pieData.map(d => d.color),
+                        borderWidth: 4,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: { size: 13, weight: '600' },
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' kg CO₂';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayRecommendation(data) {
+            const box = document.getElementById('recommendationBox');
+            box.innerHTML = `
+                <div class="recommendation-box">
+                    <h3>💡 Recommendation</h3>
+                    <p>${data.recommendation}</p>
+                </div>
+            `;
+        }
+
+        function displaySavings(data) {
+            const grid = document.getElementById('savingsGrid');
+            
+            if (!data.savings) return;
+
+            const savingsHtml = Object.entries(data.savings).map(([mode, details]) => {
+                const isPositive = details.savingsKg > 0;
+                const cardClass = isPositive ? 'positive' : 'negative';
+                const icon = isPositive ? '✅' : '❌';
+                const sign = isPositive ? '+' : '';
+                
+                return `
+                    <div class="savings-card ${cardClass}">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">${icon}</div>
+                        <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 0.5rem; text-transform: capitalize;">
+                            Switch to ${mode}
+                        </h4>
+                        <div style="font-size: 2rem; font-weight: 900; margin-bottom: 0.25rem;">
+                            ${sign}${details.savingsKg.toFixed(1)}
+                        </div>
+                        <div style="font-size: 0.875rem; color: #4a5568; margin-bottom: 0.5rem;">
+                            kg CO₂ saved
+                        </div>
+                        <div style="font-size: 1.25rem; font-weight: 700; color: ${isPositive ? '#059669' : '#dc2626'};">
+                            ${sign}${details.savingsPercent.toFixed(1)}%
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            grid.innerHTML = savingsHtml;
+        }
+
+        // Sample data for demo
+        const sampleData = {
+            "input": {"transportMode": "flight", "distance": 1500, "distanceUnit": "km", "passengers": 2},
+            "calculations": {"emissionFactor": 170, "emissionFactorUnit": "g CO2/km/passenger", "totalEmissionsGrams": 510000, "totalEmissionsKg": 510, "totalEmissionsTons": 0.51},
+            "comparison": {"flight": 510, "train": 150, "car": 360},
+            "comparisonUnit": "kg CO2",
+            "offset": {"treesNeededPerYear": 25, "message": "You would need 25 tree(s) for one year to offset this journey"},
+            "recommendation": "For long distances over 1000km, if flying is necessary, look for direct flights and consider carbon offset programs. Train travel would save significant emissions.",
+            "savings": {"train": {"emissionsKg": 150, "savingsKg": 360, "savingsPercent": 70.6}, "car": {"emissionsKg": 360, "savingsKg": 150, "savingsPercent": 29.4}}
+        };
+
+        // Pre-fill with sample data
+        document.getElementById('jsonInput').value = JSON.stringify(sampleData, null, 2);
+    </script>
+</body>
+</html>
